@@ -250,6 +250,18 @@ describe("add_walls and add_lights: windows, door animation, light animation", (
     expect(walls[4].animation.texture).toMatch(/^canvas\/doors\/small\/Door_Stone_Volcanic_/);
   });
 
+  it("add_walls writes a Mini Door Tweaks transition door that passes read-back", async () => {
+    const { mock, transport } = setup();
+    const out = await runAddWalls(transport, {
+      sceneId: "s1",
+      walls: [{ x1: 0, y1: 0, x2: 1, y2: 0, kind: "door", animation: "transition", texture: "worlds/w/c.webp", openTexture: "worlds/w/o.webp", icon: "curtain" }],
+    });
+    expect(out.ok).toBe(true);
+    const wall = (mock.store.get("!scenes!s1") as any).walls[0];
+    expect(wall.animation).toMatchObject({ type: "", texture: "worlds/w/c.webp" });
+    expect(wall.flags["mini-door-tweaks"]).toEqual({ animationType: "transition", openTexture: "worlds/w/o.webp", iconOverride: "curtain" });
+  });
+
   it("add_lights takes a source preset and an animation override", async () => {
     const { mock, transport } = setup();
     const out = await runAddLights(transport, {

@@ -32,7 +32,10 @@ See the design docs:
 `add_walls` also makes windows (movement blocked, sight and light pass) and Foundry 14 animated doors (`animation`:
 swing, slide, swivel, ascend, descend; `double`, `flip`, `locked`, `open`). Every door gets one of Foundry's core
 `canvas/doors` images, because Foundry only animates a door that has a texture: pick the look with `style` (wood, stone,
-metal, portcullis) and `tone`, or give your own `texture` path; `add_lights` takes a `source` preset
+metal, portcullis) and `tone`, or give your own `texture` path. With the [Mini Door Tweaks](https://campaigncodex.wgtngm.com/mini-door-tweaks/)
+module (Foundry 14.371+) a door can also be `animation: "transition"`, which fades from the closed image to `openTexture`
+(no open image: it fades out; no images at all: the module's folding doors), and `icon` sets its door icon (`window`,
+`curtain` or an image path). Without the module such a door just doesn't animate. `add_lights` takes a `source` preset
 (torch, fireplace, candle, lantern, daylight) and an `animation` such as `flame` or `pulse`.
 Arbitrary canvas objects (tiles, drawings, notes, regions) go through `create_embedded` with pixel coordinates.
 
