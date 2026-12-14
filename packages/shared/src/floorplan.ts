@@ -7,7 +7,8 @@ import { z } from "zod";
 import { resolveLightInput, type DoorOptions, type LightSource, type WallKind } from "./scene-builders.js";
 import { DOOR_STYLES } from "./door-textures.js";
 export const LIGHT_SOURCES = ["torch", "fireplace", "candle", "lantern", "daylight"] as const;
-export const DOOR_ANIMATIONS = ["swing", "slide", "swivel", "ascend", "descend"] as const;
+/** "transition" needs the Mini Door Tweaks module: it fades closed → open image (door-textures.ts). */
+export const DOOR_ANIMATIONS = ["swing", "slide", "swivel", "ascend", "descend", "transition"] as const;
 
 export const RoomSchema = z.object({
   id: z.string().min(1),
@@ -30,6 +31,8 @@ export const OpeningSchema = z.object({
   style: z.enum(DOOR_STYLES).optional().describe("Core door image (default wood)"),
   tone: z.string().optional().describe("Colour variant, e.g. dark, walnut, ashen, volcanic, rusty"),
   texture: z.string().optional().describe("Custom door image; overrides style"),
+  openTexture: z.string().optional().describe("transition: open image"),
+  icon: z.string().optional().describe("Door icon: window, curtain or image path (Mini Door Tweaks)"),
   double: z.boolean().optional(),
   flip: z.boolean().optional(),
   locked: z.boolean().optional(),
@@ -539,6 +542,8 @@ function floorGeometry(floor: Floor, isGround: boolean, doorDefaults: { style?: 
         ...((o.style ?? doorDefaults.style) && { style: o.style ?? doorDefaults.style }),
         ...((o.tone ?? (o.style ? undefined : doorDefaults.tone)) && { tone: o.tone ?? doorDefaults.tone }),
         ...(o.texture && { texture: o.texture }),
+        ...(o.openTexture && { openTexture: o.openTexture }),
+        ...(o.icon && { icon: o.icon }),
         ...(o.flip !== undefined && { flip: o.flip }),
         ...(o.locked !== undefined && { locked: o.locked }),
         ...(o.open !== undefined && { open: o.open }),

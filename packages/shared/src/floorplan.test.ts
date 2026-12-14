@@ -118,6 +118,18 @@ describe("buildGeometry", () => {
     expect(doors[1]!.doorOptions).toMatchObject({ texture: "worlds/w/d.webp" });
   });
 
+  it("passes a Mini Door Tweaks transition, its open image and icon through to the door", () => {
+    const g = geo({
+      rooms: [{ id: "a", x: 0, y: 0, w: 4, h: 4 }],
+      openings: [{ room: "a", side: "w", at: 0, kind: "door", animation: "transition", openTexture: "worlds/w/open.webp", icon: "curtain" }],
+    });
+    expect(g.walls.find((w) => w.kind === "door")!.doorOptions).toMatchObject({
+      animation: "transition",
+      openTexture: "worlds/w/open.webp",
+      icon: "curtain",
+    });
+  });
+
   it("a width-2 opening is one segment; a width-2 door defaults to a double door", () => {
     const g = geo({
       rooms: [{ id: "a", x: 0, y: 0, w: 6, h: 4 }],

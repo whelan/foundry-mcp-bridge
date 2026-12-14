@@ -190,6 +190,33 @@ describe("buildWallFromGrid: windows and doors", () => {
     expect((d.animation as { texture: string }).texture).toBe("worlds/w/my-door.webp");
   });
 
+  it("a transition door is written in Mini Door Tweaks' stored form, with its folding-door presets", () => {
+    const d = buildWallFromGrid({ x1: 0, y1: 0, x2: 1, y2: 0, kind: "door", doorOptions: { animation: "transition" } }, 100, {});
+    expect(d.animation).toMatchObject({ type: "", texture: "modules/mini-door-tweaks/assets/doors-bifold-wood-closed.webp" });
+    expect(d.flags).toEqual({
+      "mini-door-tweaks": { animationType: "transition", openTexture: "modules/mini-door-tweaks/assets/doors-bifold-wood-open.webp" },
+    });
+    const metal = buildWallFromGrid({ x1: 0, y1: 0, x2: 1, y2: 0, kind: "door", doorOptions: { animation: "transition", style: "metal" } }, 100, {});
+    expect((metal.animation as { texture: string }).texture).toMatch(/bifold-metal-closed/);
+  });
+
+  it("a transition door with its own closed image and no open image fades out", () => {
+    const d = buildWallFromGrid(
+      { x1: 0, y1: 0, x2: 1, y2: 0, kind: "door", doorOptions: { animation: "transition", texture: "worlds/w/curtain.webp", icon: "curtain" } },
+      100,
+      {},
+    );
+    expect(d.animation).toMatchObject({ type: "", texture: "worlds/w/curtain.webp" });
+    expect(d.flags).toEqual({ "mini-door-tweaks": { animationType: "transition", iconOverride: "curtain" } });
+  });
+
+  it("an icon alone sets only the icon override; plain doors carry no module flags", () => {
+    const d = buildWallFromGrid({ x1: 0, y1: 0, x2: 1, y2: 0, kind: "door", doorOptions: { icon: "window" } }, 100, {});
+    expect(d.animation).toMatchObject({ type: "swing" });
+    expect(d.flags).toEqual({ "mini-door-tweaks": { iconOverride: "window" } });
+    expect(buildWallFromGrid({ x1: 0, y1: 0, x2: 1, y2: 0, kind: "door" }, 100, {}).flags).toBeUndefined();
+  });
+
   it("different doors in one house get varied textures", () => {
     const paths = new Set(
       [0, 1, 2, 3, 4, 5].map((x) => (buildWallFromGrid({ x1: x * 2, y1: 3, x2: x * 2 + 1, y2: 3, kind: "door" }, 100, {}).animation as { texture: string }).texture),
