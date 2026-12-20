@@ -34,6 +34,8 @@ export type StatInput = Omit<ToolStatRecord, "ts" | "session" | "pid">;
 export class ToolStats {
   readonly session = randomUUID();
   private dirReady: Promise<unknown> | null = null;
+  /** Writes from this process run one at a time, so lines land in call order. */
+  private queue: Promise<void> = Promise.resolve();
 
   constructor(
     readonly file: string,
@@ -41,8 +43,13 @@ export class ToolStats {
   ) {}
 
   /** Append one record. Resolves even on failure. */
-  async record(input: StatInput): Promise<void> {
+  record(input: StatInput): Promise<void> {
     const rec: ToolStatRecord = { ts: new Date().toISOString(), ...input, session: this.session, pid: process.pid };
+    this.queue = this.queue.then(() => this.write(rec));
+    return this.queue;
+  }
+
+  private async write(rec: ToolStatRecord): Promise<void> {
     try {
       this.dirReady ??= mkdir(dirname(this.file), { recursive: true });
       await this.dirReady;
