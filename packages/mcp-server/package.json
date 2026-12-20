@@ -18,9 +18,9 @@
   "dependencies": {
     "@foundry-mcp-bridge/shared": "0.1.0",
     "@foundry-mcp-bridge/statblock-sync": "0.1.0",
-    "@modelcontextprotocol/sdk": "^1.12.0",
     "ws": "^8.18.0",
-    "zod": "^3.24.1"
+    "zod": "^4.2.0",
+    "@modelcontextprotocol/server": "^2.6.0"
   },
   "devDependencies": {
     "@types/ws": "^8.5.13"

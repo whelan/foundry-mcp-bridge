@@ -48,7 +48,7 @@ export function defaultStateDir(env: NodeJS.ProcessEnv = process.env): string {
 
 const ConfigSchema = z.object({
   relayUrl: z
-    .string({ required_error: "relayUrl is required (set RELAY_URL)" })
+    .string({ error: "relayUrl is required (set RELAY_URL)" })
     .min(1, "relayUrl must not be empty (set RELAY_URL)"),
   relayToken: z.string().min(1).optional(),
   forgeUserId: z.string().min(1).optional(),

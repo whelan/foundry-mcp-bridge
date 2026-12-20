@@ -7,7 +7,7 @@
 export const TOOL_GROUPS = {
   core: "Generic document CRUD + reads, embedded docs, world info, change log/undo",
   compendium: "Search compendiums and import entries (documents or embedded)",
-  statblocks: "Import a Fantasy Statblocks note as an NPC actor",
+  statblocks: "Lint a Fantasy Statblocks note and import it as an NPC actor",
   scenes: "Scene play: create/list/inspect/switch scenes, tokens, conditions, walls, lights",
   floorplan: "build_floorplan_scene (large schema; implies images for job polling)",
   images: "Codex image generation and its job polling",
@@ -37,6 +37,7 @@ export const TOOL_CATALOG = {
   import_from_compendium: "compendium",
   import_embedded_from_compendium: "compendium",
   import_npc: "statblocks",
+  lint_statblock: "statblocks",
   create_scene: "scenes",
   list_scenes: "scenes",
   get_scene_state: "scenes",

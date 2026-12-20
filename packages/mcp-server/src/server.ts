@@ -4,9 +4,10 @@
  * this file is the thin MCP-SDK adapter.
  */
 
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer, type ServerExtension } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { RelayTransport } from "./relay-transport.js";
+import { LintStatblockShape, runLintStatblock } from "./statblock-tools.js";
 import type { PipelineOptions } from "./reliability.js";
 import type { ToolOutcome } from "./reliability.js";
 import {
@@ -130,6 +131,8 @@ export interface ServerExtras {
   groups?: ReadonlySet<ToolGroup>;
   /** Per-call usage recorder (TOOL_STATS_FILE); null/undefined = off. */
   stats?: ToolStats | null;
+  /** Skills served over MCP (SEP-2640), e.g. from loadBundledSkills(); null/undefined = none. */
+  skills?: ServerExtension | null;
 }
 
 
@@ -141,7 +144,10 @@ export function buildServer(
   images: ImageGeneration | null = null,
   extras: ServerExtras = {},
 ): McpServer {
-  const server = new McpServer({ name: "foundry-mcp-bridge", version: "0.1.0" });
+  const server = new McpServer(
+    { name: "foundry-mcp-bridge", version: "0.1.0" },
+    extras.skills ? { extensions: [extras.skills] } : undefined,
+  );
   const log = opts.log;
   const groups = extras.groups ?? new Set(ALL_TOOL_GROUPS);
   const stats = extras.stats ?? null;
@@ -199,7 +205,7 @@ export function buildServer(
     // only at this boundary (the pairing safety above is unaffected).
     server.registerTool(
       name,
-      { description, inputSchema },
+      { description, inputSchema: z.object(inputSchema) },
       handler as unknown as Parameters<typeof server.registerTool>[2],
     );
   }
@@ -259,6 +265,12 @@ export function buildServer(
   register("search_compendium", "Search compendiums by name and type. Returns [{uuid, pack, name, type, cr?}]. Read-only.", SearchCompendiumShape, runSearchCompendium);
   register("import_from_compendium", `Clone a compendium entry into the world by UUID, optional dot-notation patch. ${PIPE} ${SLIM}`, ImportFromCompendiumShape, runImportFromCompendium);
   register("import_embedded_from_compendium", `Clone compendium entries as embedded docs on a parent (e.g. spells onto an actor). ${PIPE} ${SLIM}`, ImportEmbeddedFromCompendiumShape, runImportEmbeddedFromCompendium);
+  add(
+    "lint_statblock",
+    "Lint a Fantasy Statblocks note (markdown, or an absolute .md path on the MCP host) against the 2024 grammar import_npc uses. Read-only, no Foundry needed. Returns { passed, statblockFound, fails, warnings, findings[{action, problem, severity FAIL|WARN}] }.",
+    LintStatblockShape,
+    (args) => runLintStatblock(args),
+  );
   register("import_npc", "Import a Fantasy Statblocks note (2024 grammar) as an NPC actor with rollable actions and spells.", ImportNpcShape, runImportNpc);
 
   // --- scenes -----------------------------------------------------------------

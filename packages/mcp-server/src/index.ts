@@ -4,7 +4,8 @@
  * register the tools and serve over stdio.
  */
 
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { serveStdio } from "@modelcontextprotocol/server/stdio";
+import { loadBundledSkills } from "./skills.js";
 import { loadConfig } from "./config.js";
 import { AutoRelayTransport } from "./relay-peer.js";
 import { buildServer } from "./server.js";
@@ -30,6 +31,8 @@ export * from "./image-tools.js";
 export { buildServer, type ServerExtras } from "./server.js";
 export * from "./tool-groups.js";
 export * from "./tool-stats.js";
+export * from "./skills.js";
+export * from "./statblock-tools.js";
 
 async function start(): Promise<void> {
   const config = loadConfig();
@@ -60,7 +63,23 @@ async function start(): Promise<void> {
           timeoutMs: config.requestTimeoutMs,
         })
       : null;
-  const server = buildServer(
+  const changeLog = config.changeLogFile ? new ChangeLog(config.changeLogFile) : null;
+  const images = {
+    jobs: new ImageJobs<ImageJobMeta>(
+      createCodexRunner({ codexBin: config.imageGen.codexBin, model: config.imageGen.model, timeoutMs: config.imageGen.timeoutMs }),
+    ),
+    outputDir: config.imageGen.outputDir,
+  };
+  const extras = {
+    groups: config.toolGroups,
+    stats: config.toolStatsFile ? new ToolStats(config.toolStatsFile) : null,
+    skills: await loadBundledSkills(),
+  };
+  // serveStdio picks the protocol era from the client's opening message
+  // (2026-07-28 server/discover, which skills need, or a 2025 initialize) and
+  // pins one server from this factory to the connection. Shared state (relay,
+  // change log, image jobs, stats) lives outside it.
+  const factory = () => buildServer(
     transport,
     {
       token: config.relayToken,
@@ -68,28 +87,20 @@ async function start(): Promise<void> {
       log: trace,
     },
     forge,
-    config.changeLogFile ? new ChangeLog(config.changeLogFile) : null,
-    {
-      jobs: new ImageJobs<ImageJobMeta>(
-        createCodexRunner({ codexBin: config.imageGen.codexBin, model: config.imageGen.model, timeoutMs: config.imageGen.timeoutMs }),
-      ),
-      outputDir: config.imageGen.outputDir,
-    },
-    {
-      groups: config.toolGroups,
-      stats: config.toolStatsFile ? new ToolStats(config.toolStatsFile) : null,
-    },
+    changeLog,
+    images,
+    extras,
   );
   if (config.trace) {
     console.error(
       `[foundry-mcp-bridge] ready: relay ${config.relayUrl}, timeout ${config.requestTimeoutMs}ms, ` +
         `forge ${forge ? "on" : "off"}, tools ${[...config.toolGroups].join(",")}, ` +
-        `stats ${config.toolStatsFile ?? "off"}, trace on`,
+        `stats ${config.toolStatsFile ?? "off"}, skills ${extras.skills.entries.length}, trace on`,
     );
   }
   // The MCP client (Claude Code) closing our stdin -- because it quit, crashed,
   // or was killed by a Mac sleep/wake hiccup -- otherwise leaves this process
-  // running forever: StdioServerTransport only listens for stdin "data"/"error",
+  // running forever: the stdio transport only listens for stdin "data"/"error",
   // never "end", and the open relay WebSocketServer keeps the event loop alive
   // regardless. An orphan like that squats the relay port, so the *next*
   // session's server can never bind it and fails immediately on connect. Exit
@@ -99,7 +110,7 @@ async function start(): Promise<void> {
     transport.close();
     process.exit(0);
   });
-  await server.connect(new StdioServerTransport());
+  serveStdio(factory, { onerror: (e) => console.error(`[foundry-mcp-bridge] error: ${e.message}`) });
 }
 
 export { start };

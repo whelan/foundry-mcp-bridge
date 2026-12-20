@@ -356,7 +356,7 @@ export const RunMacroShape = {
   /** Exact macro name (must be unique in the world). */
   name: z.string().min(1).optional(),
   /** Passed to the macro as its `scope` object, e.g. { mode: "test" }. */
-  args: z.record(z.unknown()).optional(),
+  args: z.record(z.string(), z.unknown()).optional(),
   /** How long to wait for the macro to finish, in milliseconds (default 120000, max 600000). */
   timeoutMs: z.number().int().min(1000).max(600000).optional(),
 };

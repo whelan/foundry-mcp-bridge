@@ -5,6 +5,12 @@ description: Write a new Obsidian Fantasy Statblocks note (or edit an existing o
 
 # Write a statblock, then lint it against the 2024 grammar
 
+> **Connected to the bridge? Prefer what it serves.** The MCP server serves its own
+> `write-statblock` skill (`packages/mcp-server/skills/write-statblock/`) and a
+> `lint_statblock` tool, so a client of the bridge needs none of the bundles below.
+> This folder remains for working in this repo and for the offline bundles (hooks,
+> CI, sessions without the bridge). Keep the grammar section in both in step.
+
 **This bridge is 2024-only.** `packages/statblock-sync/src/grammar.ts` deliberately
 does not recognize 2014-style action text — a 2014 attack ("Melee Weapon Attack:
 +5 to hit") or 2014 save prose ("...DC 15 Constitution saving throw...") silently

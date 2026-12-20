@@ -25,6 +25,20 @@ See the design docs:
 | `packages/mcp-server` | MCP server: config, relay transport, reliability pipeline, tools (`create_document`, `create_scene`, `update_document`, `show_image_file`, …). |
 | `test/integration` | In-memory `mock-foundry` (Foundry key conventions, FilePicker `data`/`forgevtt`, injectable failures) used to test everything without a real Foundry. |
 
+## Skills served over MCP
+
+The server serves its own how-to as skills (MCP Skills extension, SEP-2640), next to
+the tools: `write-statblock` (2024 grammar → `lint_statblock` → `import_npc`) and
+`foundry-image` (`generate_image`, `upload_asset`, where an image goes on a document).
+They live in [`packages/mcp-server/skills/`](packages/mcp-server/skills/), one
+folder per skill with a `SKILL.md`; edit them there and every client that connects
+gets the new text. No repo needs a vendored copy.
+
+A client needs MCP revision 2026-07-28 to see them (Claude Code v2.1.331 or later:
+`/mcp` → the server → **View skills**). Older clients get the same tools without the
+skills. `lint_statblock` runs the importer's own lint on markdown or an absolute
+`.md` path on the MCP host, read-only and without Foundry.
+
 ## Scene & token tools
 
 `list_scenes`, `get_scene_state`, `switch_scene`, `place_token`, `move_tokens`, `remove_tokens`,

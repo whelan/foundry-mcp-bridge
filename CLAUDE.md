@@ -90,7 +90,11 @@ MCP client → mcp-server (tools → reliability pipeline → RelayTransport)
   one module. `relay-peer.ts` has `PeerRelayTransport` and `AutoRelayTransport` (bind the
   port, else join as peer on EADDRINUSE, promote when the owner goes); `hub.ts`
   (`npm run relay:hub`) runs a standalone hub so every MCP process is a peer. `config.ts` is the one place
-  config is read.
+  config is read. `skills.ts` loads `packages/mcp-server/skills/*/SKILL.md` into a
+  `SkillCatalog` (MCP Skills extension, SEP-2640) passed to `buildServer` as
+  `extras.skills`; `index.ts` serves with `serveStdio(factory)` so a 2026-07-28 client
+  (which skills need) and a 2025 client both connect. The SDK is
+  `@modelcontextprotocol/server` 2.x (zod 4), not the old `@modelcontextprotocol/sdk`.
 
 - **`test/integration`** — `mock-foundry.ts` is an in-memory Foundry implementing the
   Command protocol with Foundry's key conventions (`!actors!{id}`, embedded keys), a
@@ -125,6 +129,13 @@ MCP client → mcp-server (tools → reliability pipeline → RelayTransport)
   (default `all`). `server.ts`'s `add()` is the single handler wrapper (trace, change log,
   usage stats to `TOOL_STATS_FILE`). Keep descriptions terse — check `npm run tools:size`. No connection strings are hardcoded; the
   Foundry module gets its relay URL + token from Module Settings.
+
+- **Served skills are client-facing.** `packages/mcp-server/skills/` is the how-to every
+  client of the bridge receives, so write it for a client that only has the tools (no
+  repo scripts, no paths into this monorepo). A skill's folder name must equal its
+  `name:`, and a tool named in it must exist (`test/integration/skills.test.ts` checks
+  both). Repo-development skills (`add-foundry-command`, `verify-bridge`) stay in
+  `.claude/skills/`.
 
 ## Design docs
 
