@@ -21,7 +21,7 @@ const EntitySchema = z.object({
 const ManifestSchema = z.object({
   version: z.literal(1),
   world: z.object({ id: z.string().min(1), system: z.string(), forge: z.boolean() }),
-  entities: z.record(EntitySchema),
+  entities: z.record(z.string(), EntitySchema),
 });
 
 export function parseManifest(text: string): Manifest {

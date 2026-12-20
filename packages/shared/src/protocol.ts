@@ -370,7 +370,7 @@ export const RunMacroCommand = z.object({
   /** Exact macro name; it must be unique in the world. */
   name: z.string().min(1).optional(),
   /** Passed to the macro as its `scope` (e.g. `{ mode: "test" }`). */
-  args: z.record(z.unknown()).optional(),
+  args: z.record(z.string(), z.unknown()).optional(),
 });
 export type RunMacroCommand = z.infer<typeof RunMacroCommand>;
 

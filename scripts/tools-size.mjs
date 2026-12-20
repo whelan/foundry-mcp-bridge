@@ -4,8 +4,8 @@
  * chars of name + description + JSON input schema exactly as the server sends
  * them in tools/list. Usage: npm run tools:size [-- --groups core,scenes]
  */
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { buildServer, parseToolGroups } from "../packages/mcp-server/dist/index.js";
 
 const gi = process.argv.indexOf("--groups");
