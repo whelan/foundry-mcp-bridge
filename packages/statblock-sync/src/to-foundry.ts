@@ -30,7 +30,7 @@ export interface Dnd5eActorDocument {
   type: "npc" | "character";
   img?: string;
   folder?: string;
-  prototypeToken?: { texture?: { src?: string } };
+  prototypeToken?: { texture?: { src?: string }; sight?: { range: number; visionMode: "basic" | "darkvision" } };
   system: Record<string, unknown>;
   items: Dnd5eItem[];
   effects: unknown[];
@@ -126,6 +126,26 @@ function buildSenses(senses: string[]): Record<string, unknown> {
     }
   }
   return { units: null, special: special.join("; "), ranges };
+}
+
+function buildPrototypeToken(img: string | undefined, sight: ReturnType<typeof tokenSightFromSenses>): Dnd5eActorDocument["prototypeToken"] {
+  if (!img && !sight) return undefined;
+  return { ...(img ? { texture: { src: img } } : {}), ...(sight ? { sight } : {}) };
+}
+
+/**
+ * Token sight from the parsed senses: range is the longest of darkvision, blindsight,
+ * tremorsense and truesight; darkvision gives the darkvision vision mode, any other
+ * sense stays on "basic" (those are detection modes, not a vision mode). Returns
+ * undefined when the creature has no sense with a range, so the token keeps Foundry's
+ * defaults. `sight.enabled` is left alone: whether an NPC token sees is the GM's call.
+ */
+export function tokenSightFromSenses(senses: Record<string, unknown>): { range: number; visionMode: "basic" | "darkvision" } | undefined {
+  const r = (senses.ranges ?? {}) as Record<string, number | null | undefined>;
+  const ranges = ["darkvision", "blindsight", "tremorsense", "truesight"].map((k) => Number(r[k]) || 0);
+  const range = Math.max(0, ...ranges);
+  if (range === 0) return undefined;
+  return { range, visionMode: (Number(r.darkvision) || 0) > 0 ? "darkvision" : "basic" };
 }
 
 /**
@@ -282,7 +302,7 @@ export function statblockToFoundryActor(statblock: StatblockData, resolvedImageP
     system,
     items,
     effects: [],
-    prototypeToken: actorImg ? { texture: { src: actorImg } } : undefined,
+    prototypeToken: buildPrototypeToken(actorImg, tokenSightFromSenses(buildSenses(statblock.traits.senses))),
     flags: {
       "foundry-mcp-bridge": {
         statblockKey: statblockKey(statblock.data.name),
