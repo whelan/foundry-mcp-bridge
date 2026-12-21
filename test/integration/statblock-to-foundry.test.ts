@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { parseStatblock, statblockToFoundryActor } from "@foundry-mcp-bridge/statblock-sync";
+import { parseStatblock, statblockToFoundryActor, tokenSightFromSenses } from "@foundry-mcp-bridge/statblock-sync";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -708,5 +708,40 @@ actions:
       max: "1",
       recovery: [{ period: "recharge", formula: "5", type: "recoverAll" }],
     });
+  });
+});
+
+describe("token sight from senses", () => {
+  const ranges = (r: Record<string, number | null>) => ({ ranges: { darkvision: null, blindsight: null, tremorsense: null, truesight: null, ...r } });
+
+  it("plain darkvision gives the darkvision mode at that range", () => {
+    expect(tokenSightFromSenses(ranges({ darkvision: 60 }))).toEqual({ range: 60, visionMode: "darkvision" });
+  });
+  it("superior darkvision keeps the longer range", () => {
+    expect(tokenSightFromSenses(ranges({ darkvision: 120 }))).toEqual({ range: 120, visionMode: "darkvision" });
+  });
+  it("blindsight, tremorsense and truesight set the range but stay on basic", () => {
+    expect(tokenSightFromSenses(ranges({ blindsight: 30 }))).toEqual({ range: 30, visionMode: "basic" });
+    expect(tokenSightFromSenses(ranges({ tremorsense: 60 }))).toEqual({ range: 60, visionMode: "basic" });
+    expect(tokenSightFromSenses(ranges({ truesight: 120 }))).toEqual({ range: 120, visionMode: "basic" });
+  });
+  it("darkvision plus a longer truesight uses the longest range and the darkvision mode", () => {
+    expect(tokenSightFromSenses(ranges({ darkvision: 60, truesight: 120 }))).toEqual({ range: 120, visionMode: "darkvision" });
+  });
+  it("no senses with a range leaves the token at Foundry's defaults", () => {
+    expect(tokenSightFromSenses(ranges({}))).toBeUndefined();
+    expect(tokenSightFromSenses({})).toBeUndefined();
+  });
+  it("the converter puts the sight on the prototype token and keeps the image", () => {
+    const sb = parseStatblock(fs.readFileSync(GRAVEMIRE_PATH, "utf-8"));
+    sb.traits.senses = ["darkvision 60 ft.", "passive Perception 13"];
+    const actor = statblockToFoundryActor(sb, "gravemire-stalker.png");
+    expect(actor.prototypeToken).toEqual({ texture: { src: "gravemire-stalker.png" }, sight: { range: 60, visionMode: "darkvision" } });
+  });
+  it("a creature with no ranged sense and no image gets no prototype token override", () => {
+    const sb = parseStatblock(fs.readFileSync(GRAVEMIRE_PATH, "utf-8"));
+    sb.traits.senses = ["passive Perception 10"];
+    sb.data.image = undefined as never;
+    expect(statblockToFoundryActor(sb).prototypeToken).toBeUndefined();
   });
 });

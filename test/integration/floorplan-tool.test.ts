@@ -251,6 +251,8 @@ describe("finishFloorplan: floors, stairs and roof", () => {
     expect(roof).toMatchObject({ width: 800, height: 500, elevation: 20, levels: [l0._id, l1._id], occlusion: { modes: [1, 8], alpha: 0 } });
     expect(roof.texture.src).toMatch(/roof.*\.webp$/);
     expect(scene.tokenVision).toBe(true);
+    // Daylight is global illumination: keep it on, but only up to darkness 0.5, so the day/night clock still darkens the scene.
+    expect(scene.environment.globalLight).toMatchObject({ enabled: true, darkness: { min: 0, max: 0.5 } });
     const data = (out as any).data;
     expect(data.levels).toEqual([{ id: l0._id, name: "Ground" }, { id: l1._id, name: "Upstairs" }]);
     expect(data.roof.tileId).toBe(roof._id);

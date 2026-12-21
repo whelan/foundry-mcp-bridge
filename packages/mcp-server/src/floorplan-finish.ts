@@ -124,7 +124,7 @@ export async function finishFloorplan(
   const scene = await runCreateScene(transport, { name: plan.name, width, height, gridSize: plan.pxPerCell, gridDistance: plan.feetPerCell, background: floorSrcs[plan.groundFloor] } as never, opts);
   if (!scene.ok) return { ...scene, steps: [...steps, ...scene.steps] };
   const sceneId = (scene.data as { _id: string })._id;
-  const vision = await runUpdateDocument(transport, { documentType: "Scene", id: sceneId, data: { tokenVision: true } } as never, opts);
+  const vision = await runUpdateDocument(transport, { documentType: "Scene", id: sceneId, data: { tokenVision: true, "environment.globalLight.enabled": true, "environment.globalLight.darkness.min": 0, "environment.globalLight.darkness.max": 0.5 } } as never, opts);
   if (!vision.ok) return { ...vision, steps: [...steps, ...vision.steps] };
 
   // Levels: the scene's own level becomes floor 0, the others are created above it.
