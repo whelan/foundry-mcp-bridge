@@ -9,7 +9,7 @@
 
 import { z } from "zod";
 import { type Json, deepMerge } from "./objects.js";
-import { type DoorStyle, defaultDoorAnimation, pickDoorTexture } from "./door-textures.js";
+import { type DoorStyle, MINI_DOOR_TWEAKS, TRANSITION_DOOR_IMAGES, defaultDoorAnimation, pickDoorTexture } from "./door-textures.js";
 const ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 /** Foundry-style 16-char document id. */
@@ -301,7 +301,8 @@ export const WALL_DOOR_TYPES = { NONE: 0, DOOR: 1, SECRET: 2 } as const;
 export const WALL_DOOR_STATES = { CLOSED: 0, OPEN: 1, LOCKED: 2 } as const;
 
 export type WallKind = "wall" | "door" | "secretDoor" | "limited" | "window";
-export type DoorAnimationType = "swing" | "slide" | "swivel" | "ascend" | "descend";
+/** Core Foundry 14 animations, plus "transition" from the Mini Door Tweaks module (see door-textures.ts). */
+export type DoorAnimationType = "swing" | "slide" | "swivel" | "ascend" | "descend" | "transition";
 
 /** Foundry 14 door options. Every visible door gets an animation block: Foundry only animates a door that has a texture. */
 export interface DoorOptions {
@@ -312,6 +313,10 @@ export interface DoorOptions {
   tone?: string;
   /** A file path of your own; wins over `style`. Without a texture Foundry does not animate the door. */
   texture?: string;
+  /** "transition" only: the open image it fades to. Unset with `texture` set → the door fades out. */
+  openTexture?: string;
+  /** Door icon on the canvas (Mini Door Tweaks): "window", "curtain" or an image path. */
+  icon?: string;
   double?: boolean;
   flip?: boolean;
   direction?: 1 | -1;
@@ -357,15 +362,28 @@ export function buildWallFromGrid(
     const texture =
       opts?.texture ??
       pickDoorTexture(style, { wide: double, tone: opts?.tone, seed: Math.round((seg.x1 + seg.y1 * 7) * 2) }).path;
+    const transition = opts?.animation === "transition";
+    // A transition door without images of its own gets the module's folding doors.
+    const preset = transition && !opts?.texture ? TRANSITION_DOOR_IMAGES[style === "metal" ? "metal" : "wood"] : undefined;
     wall.animation = {
-      type: opts?.animation ?? defaultDoorAnimation(style),
+      type: transition ? "" : (opts?.animation ?? defaultDoorAnimation(style)),
       direction: opts?.direction ?? 1,
       double,
       flip: opts?.flip ?? false,
       duration: opts?.duration ?? 750,
       strength: opts?.strength ?? 1,
-      texture,
+      texture: preset?.closed ?? texture,
     };
+    // Written in the form Mini Door Tweaks stores, so its preCreateWall hook leaves it alone
+    // and the read-back matches.
+    const mdt: Json = {};
+    if (transition) {
+      mdt.animationType = "transition";
+      const open = opts?.openTexture ?? preset?.open;
+      if (open) mdt.openTexture = open;
+    }
+    if (opts?.icon) mdt.iconOverride = opts.icon;
+    if (Object.keys(mdt).length) wall.flags = { [MINI_DOOR_TWEAKS]: mdt };
   }
   return wall;
 }

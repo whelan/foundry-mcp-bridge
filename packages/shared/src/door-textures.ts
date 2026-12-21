@@ -67,6 +67,21 @@ export function pickDoorTexture(style: DoorStyle, opts: PickDoorOptions = {}): D
   return pool[seed % pool.length]!;
 }
 
+/**
+ * Mini Door Tweaks (module `mini-door-tweaks`, Foundry 14.371+) adds a "transition" door: it cross-fades
+ * from a closed image to an open one instead of moving the leaf. It stores that as `animation.type: ""`
+ * plus `flags["mini-door-tweaks"].animationType = "transition"`, the open image in `openTexture` and a
+ * door-icon preset in `iconOverride` ("window", "curtain" or an image path). Without the module installed
+ * such a door simply does not animate. Its own folding-door images are the defaults here.
+ */
+export const MINI_DOOR_TWEAKS = "mini-door-tweaks";
+const MDT_ASSETS = `modules/${MINI_DOOR_TWEAKS}/assets`;
+export const TRANSITION_DOOR_IMAGES: Record<"wood" | "metal", { closed: string; open: string }> = {
+  wood: { closed: `${MDT_ASSETS}/doors-bifold-wood-closed.webp`, open: `${MDT_ASSETS}/doors-bifold-wood-open.webp` },
+  metal: { closed: `${MDT_ASSETS}/doors-bifold-metal-closed.webp`, open: `${MDT_ASSETS}/doors-bifold-metal-open.webp` },
+};
+export const DOOR_ICONS = ["window", "curtain"] as const;
+
 /** The animation that suits the look of the door: gates rise, stone slides, everything else swings. */
 export function defaultDoorAnimation(style: DoorStyle): "swing" | "slide" | "ascend" {
   return style === "portcullis" ? "ascend" : style === "stone" ? "slide" : "swing";

@@ -16,6 +16,7 @@ import {
   resolveLightInput,
   gridToPixels,
   type SceneState,
+  DOOR_ANIMATIONS,
   DOOR_STYLES,
 } from "@foundry-mcp-bridge/shared";
 import type { RelayTransport } from "./relay-transport.js";
@@ -215,10 +216,12 @@ export const AddWallsShape = {
         x2: z.number(),
         y2: z.number(),
         kind: z.enum(["wall", "door", "secretDoor", "limited", "window"]).optional().describe("limited: see through one, blocked by two. window: blocks movement only. (Proximity walls: use create_embedded)"),
-        animation: z.enum(["swing", "slide", "swivel", "ascend", "descend"]).optional().describe("Doors only; default by style"),
+        animation: z.enum(DOOR_ANIMATIONS).optional().describe("Doors only; default by style. transition: fade closed→open image (Mini Door Tweaks module)"),
         style: z.enum(DOOR_STYLES).optional().describe("Core door image (default wood)"),
         tone: z.string().optional().describe("Colour variant, e.g. dark, walnut, ashen, volcanic, rusty"),
         texture: z.string().optional().describe("Your own door image path; wins over style"),
+        openTexture: z.string().optional().describe("transition: open image; omit with texture → fades out"),
+        icon: z.string().optional().describe("Door icon: window, curtain or image path (Mini Door Tweaks)"),
         double: z.boolean().optional().describe("Double door (doors only)"),
         flip: z.boolean().optional(),
         locked: z.boolean().optional().describe("Door starts locked"),
@@ -232,8 +235,8 @@ export async function runAddWalls(transport: RelayTransport, args: AddWallsArgs,
   const gridResult = await loadGrid(transport, args.sceneId, opts);
   if (isOutcome(gridResult)) return gridResult;
   const { levels } = args;
-  const built = args.walls.map(({ animation, style, tone, texture, double, flip, locked, open, ...seg }) =>
-    buildWallFromGrid({ ...seg, doorOptions: { animation, style, tone, texture, double, flip, locked, open } }, gridResult.size, gridResult.origin),
+  const built = args.walls.map(({ animation, style, tone, texture, openTexture, icon, double, flip, locked, open, ...seg }) =>
+    buildWallFromGrid({ ...seg, doorOptions: { animation, style, tone, texture, openTexture, icon, double, flip, locked, open } }, gridResult.size, gridResult.origin),
   );
   const data = levels?.length ? built.map((d) => ({ ...d, levels })) : built;
   return withSteps(
